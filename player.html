@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>浇花游戏 - 玩家</title>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, get, set, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { firebaseConfig } from "./firebase.js";
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+let btn, countText, playerId;
+
+window.onload = () => {
+  btn = document.getElementById("btn");
+  countText = document.getElementById("count");
+  initPlayer();
+
+  btn.onclick = async () => {
+    const snap = await get(ref(db, "players/" + playerId));
+    const current = snap.val().progress || 0;
+    update(ref(db, "players/" + playerId), { progress: current + 1 });
+    countText.innerText = "进度：" + (current + 1);
+  };
+};
+
+async function initPlayer() {
+  playerId = localStorage.getItem("flowerPlayerId");
+  if (!playerId) {
+    const snap = await get(ref(db, "players"));
+    const count = snap.exists() ? Object.keys(snap.val()).length + 1 : 1;
+    playerId = String(count).padStart(3, "0");
+    localStorage.setItem("flowerPlayerId", playerId);
+    await set(ref(db, "players/" + playerId), {
+      name: "玩家 " + playerId,
+      progress: 0
+    });
+  }
+}
+</script>
+
+<style>
+body { font-family: Arial; text-align:center; padding:40px; }
+#btn { font-size:36px; padding:20px 40px; border-radius:15px; background:#ff6699; color:white; border:none; }
+#count { margin-top:20px; font-size:30px; }
+</style>
+</head>
+<body>
+<h1>🌸 疯狂浇花！</h1>
+<button id="btn">浇花 🌱</button>
+<div id="count">进度：0</div>
+</body>
+</html>

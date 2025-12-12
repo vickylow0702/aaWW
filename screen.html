@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Wedding Flower Race</title>
+<style>
+body { margin:0; background:#fff7f5; font-family:Arial; }
+#rank {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    background: white;
+    padding: 15px 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    font-size: 20px;
+}
+canvas { display:block; }
+</style>
+</head>
+<body>
+
+<div id="rank"><b>🌸 排行榜（Top 5）</b><br><div id="top5"></div></div>
+<canvas id="canvas"></canvas>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { firebaseConfig } from "./firebase.js";
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+resize();
+window.onresize = resize;
+
+let players = {};
+onValue(ref(db, "players"), snapshot => { players = snapshot.val() || {}; });
+
+function drawFlower(x, y, size) {
+    ctx.save();
+    ctx.translate(x, y - size);
+    ctx.strokeStyle = "#4caf50"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, size); ctx.stroke();
+
+    ctx.fillStyle = "#ff7eb9";
+    for (let i=0;i<5;i++){
+        ctx.rotate((Math.PI*2)/5);
+        ctx.beginPath();
+        ctx.ellipse(0,-20,15,25,0,0,Math.PI*2);
+        ctx.fill();
+    }
+
+    ctx.fillStyle="#ffdd57"; ctx.beginPath(); ctx.arc(0,0,15,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+}
+
+function loop() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const keys=Object.keys(players);
+    const gap = canvas.width/(keys.length+1);
+    const baseY = canvas.height*0.85;
+
+    const sorted = keys.map(id=>({id,...players[id]})).sort((a,b)=>b.progress-a.progress);
+
+    document.getElementById("top5").innerHTML=
+        sorted.slice(0,5).map((p,i)=>`#${i+1} ${p.name} - ${p.progress}`).join("<br>");
+
+    sorted.forEach((p,i)=>{
+        const x = gap*(i+1);
+        const height = 50+p.progress*4;
+        drawFlower(x,baseY,height);
+
+        ctx.fillStyle="#d2691e"; ctx.fillRect(x-30,baseY,60,35); ctx.fillRect(x-40,baseY+30,80,15);
+
+        ctx.fillStyle="#333"; ctx.font="22px Arial"; ctx.textAlign="center"; ctx.fillText(p.name,x,baseY+70);
+    });
+
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
